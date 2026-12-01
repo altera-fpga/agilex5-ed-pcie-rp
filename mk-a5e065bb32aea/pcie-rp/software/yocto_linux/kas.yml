@@ -4,37 +4,42 @@ header:
     - kas/machine.yml
     - kas/bsp.yml
 
-# From environment: PCIE_RP_DESIGN=PCIE_RP_G4X4 kas shell kas.yml ...
-# YOCTO_TMPDIR: node-local path for BitBake TMPDIR (OE sanity rejects NFS TMPDIR)
+# Selects the hardware variant, e.g.
+#   PCIE_RP_DESIGN=PCIE_RP_G4X4 kas shell kas.yml ...
 env:
   PCIE_RP_DESIGN: null
-  YOCTO_TMPDIR: null
-  GITHUB_ACTIONS: null
 
 target:
   - console-image-minimal
   - gsrd-console-image
 
+# Layer revisions are pinned to the exact sources validated for this release.
+# The upstream wrynose branches keep moving, so an unpinned clone would build
+# from sources that were never tested against this design.
 repos:
   bitbake:
     url: https://github.com/openembedded/bitbake.git
     branch: "2.18"
+    commit: 6e260eb6ab1631607ea414d9ff8ede1155faa5d9
     layers:
       .: disabled
   openembedded-core:
     url: https://github.com/openembedded/openembedded-core.git
     branch: wrynose
+    commit: 33a6bd6cc8a9a976902081642414bd67adc74879
     layers:
       meta:
   meta-yocto:
     url: https://git.yoctoproject.org/meta-yocto
     branch: wrynose
+    commit: b60511544c41f5d29d290681e15c9e302f747efe
     layers:
       meta-poky:
       meta-yocto-bsp:
   meta-openembedded:
     url: https://github.com/openembedded/meta-openembedded
     branch: wrynose
+    commit: c0fcd7cca3760ef24e087ac4a31b8f357cb204da
     layers:
       meta-oe:
       meta-python:
@@ -42,9 +47,11 @@ repos:
   meta-clang:
     url: https://github.com/kraj/meta-clang.git
     branch: wrynose
+    commit: ef0d22f21910a0c30c967eeb17d8f209806e2d81
   meta-altera-fpga:
     url: https://github.com/altera-fpga/meta-altera-fpga.git
-    branch: wrynose
+    tag: QPDS26.3_REL_BASELINE_PR
+    commit: 1de214eed2b5215a1fe8b733f5a1666b0c4daa52
     layers:
       meta-altera-bsp:
       meta-altera-platform:
@@ -53,8 +60,10 @@ repos:
 
 local_conf_header:
   fio-premirror: |
-    # git:// (port 9418) to git.kernel.dk hangs on this network.
+    # fio is only published over git:// (port 9418), which many corporate
+    # firewalls block; prefer the https endpoint.
     PREMIRRORS:append = " git://git.kernel.dk/fio.git https://git.kernel.dk/fio.git "
+
   boot-source: |
     SSBL_BOOT_SOURCE ?= "mmc0"
     KERNEL_BOOTARGS_SD_MMC ?= ""
@@ -85,17 +94,3 @@ local_conf_header:
   distro: |
     DISTRO_FEATURES:append = " systemd usrmerge"
     VIRTUAL-RUNTIME_init_manager = "systemd"
-
-  build-params: |
-    # ARC SW job is constrained — -j 32 OOMs / gets -1004; keep 32 for local/dev
-    PARALLEL_MAKE = "${@'-j 8' if d.getVar('GITHUB_ACTIONS') == 'true' else '-j 32'}"
-    BB_NUMBER_THREADS = "${@'8' if d.getVar('GITHUB_ACTIONS') == 'true' else '32'}"
-
-  ci-tmpdir: |
-    # CI sets YOCTO_TMPDIR to node-local scratch; leave default under build/ for local builds
-    TMPDIR = "${@d.getVar('YOCTO_TMPDIR') or '${TOPDIR}/tmp'}"
-
-  ci-disk: |
-    # Shrink TMPDIR footprint (ARC local scratch); stop before disk-kill (-1004)
-    INHERIT += "rm_work"
-    BB_DISKMON_DIRS = "STOPTASKS,${TMPDIR},2G,100K HALT,${TMPDIR},1G,10K"

@@ -113,7 +113,7 @@ Following is the top level view of the yocto_linux framework.
 - **Kconfig**  
 Contains configuration definitions for KAS menu options to configure the Yocto.
 - **kas.yml**  
-kas.yaml is the configuration file used by KAS and contains the info of repos to be cloned, machine and other Yocto related configurations.
+kas.yaml is the configuration file used by KAS and contains the info of repos to be cloned, machine and other Yocto related configurations. Layer revisions are pinned to the exact commits validated for this release.
 
 - **kas/image**  
 The image directory contains yaml configurations for core-image-minimal, console-image-minimal and gsrd-console-image targets.
