@@ -94,3 +94,7 @@ local_conf_header:
   distro: |
     DISTRO_FEATURES:append = " systemd usrmerge"
     VIRTUAL-RUNTIME_init_manager = "systemd"
+
+  build-params: |
+    BB_NUMBER_THREADS = "32"
+    PARALLEL_MAKE = "-j 32"
